@@ -1,3 +1,4 @@
+import sqlite3
 import banco
 
 def cadastrar_nome(tabela, nome):
@@ -5,7 +6,14 @@ def cadastrar_nome(tabela, nome):
         raise ValueError("Cadastro inválido.")
     if not nome.strip():
         raise ValueError("Informe o nome.")
-    return banco.executar(f"INSERT INTO {tabela}(nome) VALUES (?)", (nome.strip(),))
+    nome = nome.strip()
+    # Compara sem diferenciar maiúsculas/minúsculas ("Sala 01" = "sala 01").
+    if any(l["nome"].casefold() == nome.casefold()
+           for l in banco.consultar(f"SELECT nome FROM {tabela}")):
+        raise ValueError("Já existe um consultório com esse nome."
+                         if tabela == "consultorios"
+                         else "Já existe uma especialidade com esse nome.")
+    return banco.executar(f"INSERT INTO {tabela}(nome) VALUES (?)", (nome,))
 
 def vincular(cid, eid):
     with banco.conectar() as con:
@@ -33,3 +41,21 @@ def remover_especialista(sid):
             if con.execute("SELECT COUNT(*) FROM especialistas WHERE especialidade=?", (eid,)).fetchone()[0] == 1:
                 raise ValueError("Há pacientes aguardando o último especialista.")
         con.execute("DELETE FROM especialistas WHERE id=?", (sid,))
+
+def mensagem_erro(erro):
+    """Troca mensagens técnicas do SQLite por textos claros para o usuário."""
+    texto = str(erro)
+    if isinstance(erro, sqlite3.IntegrityError):
+        if "UNIQUE" in texto:
+            if "consultorios.nome" in texto:
+                return "Já existe um consultório com esse nome."
+            if "especialidades.nome" in texto:
+                return "Já existe uma especialidade com esse nome."
+            if "especialistas.usuario" in texto:
+                return "Esse nome de usuário já está em uso."
+            return "Já existe um registro com esses dados."
+        if "FOREIGN KEY" in texto:
+            return ("Não foi possível concluir: o registro está em uso por "
+                    "outros dados (especialistas, senhas emitidas ou "
+                    "atendimentos). Ajuste ou remova esses itens antes.")
+    return texto
