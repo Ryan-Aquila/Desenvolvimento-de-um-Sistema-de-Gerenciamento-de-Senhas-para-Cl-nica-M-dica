@@ -67,9 +67,6 @@ def painel(pai, especialista):
     b.pack(pady=12)
     for texto,func in (("Chamar próximo",proximo),("Finalizar atendimento",terminar),("Atualizar fila",atualizar)):
         botao(b,texto,func).pack(side="left",padx=5)
-    def ciclo():
-        atualizar()
-        return w.after(2000,ciclo)
     # O callback é cancelado antes de fechar a janela.
     tarefa = None
     def automatico():
