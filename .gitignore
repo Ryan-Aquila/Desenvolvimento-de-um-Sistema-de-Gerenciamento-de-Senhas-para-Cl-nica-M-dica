@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+clinica.db
+clinica.db-*
+.venv/
